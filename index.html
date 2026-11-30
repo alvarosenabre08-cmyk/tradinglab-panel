@@ -199,7 +199,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
 </main>
 <div id="tip"></div>
 <script>
-const FIREBASE_URL = "https://tradinglab-916a8-default-rtdb.europe-west1.firebasedatabase.app";
+const FIREBASE_URL = "__FIREBASE_URL__";
 const COLORES = ["--s1","--s2","--s3","--s4","--s5","--s1","--s2"];
 const EST = {COPYING:"copiando",QUALIFIED:"cualificada",OBSERVATION:"observación",SIGNAL:"señal",SUSPENDED:"suspendida",REJECTED:"rechazada"};
 let datos = null, rangoH = 0, ocultos = new Set(["__bots__"]);
@@ -242,12 +242,14 @@ function pintar(){
     d.bots.map(b => `<tr><td><b>${esc(b.nombre)}</b></td><td>${num(b.valor)} $</td><td>${signo(b.roi)}</td>
       <td>${b.cerradas ? `${b.ganadas}/${b.cerradas}` : "–"}</td><td>${b.abiertas}</td><td>${signo(b.hoy,2," $")}</td>
       <td>${num(b.dd,0)} %</td><td class="l"><span class="tag ${b.estado==="activo"?"on":"off"}">${esc(b.estado)}</span></td></tr>`).join("") +
-    (d.control ? `<tr class="muted"><td><i>${esc(d.control.nombre)}</i></td><td>${num(d.control.valor)} $</td><td>${signo(d.control.roi)}</td>
-      <td>${d.control.cerradas ? `${d.control.ganadas}/${d.control.cerradas}` : "–"}</td><td>${d.control.abiertas}</td><td>–</td><td>–</td>
-      <td class="l"><span class="tag">azar · fuera del total</span></td></tr>` : "");
+    (d.fantasmas || (d.control ? [d.control] : [])).map(f => `<tr class="muted"><td><i>${esc(f.nombre)}</i></td><td>${num(f.valor)} $</td><td>${signo(f.roi)}</td>
+      <td>${f.cerradas ? `${f.ganadas}/${f.cerradas}` : "–"}</td><td>${f.abiertas}</td><td>${f.hoy!=null ? signo(f.hoy,2," $") : "–"}</td><td>–</td>
+      <td class="l"><span class="tag">${f.nombre==="CONTROL" ? "azar" : "prueba"} · fuera del total</span></td></tr>`).join("");
   const mg = d.mercado;
   $("b-mercado").innerHTML = (mg && mg.clase ? `Mercado ahora: <b>${esc(mg.clase)}</b>${mg.motivos ? ` (${esc(mg.motivos)})` : ""} · solo se observa, no cambia operaciones. ` : "")
-    + (d.control ? "CONTROL compra al azar monedas parecidas cada vez que compra Consenso 2: si Consenso no le gana, no elige mejor que el azar." : "");
+    + (d.control ? "CONTROL compra al azar monedas parecidas cada vez que compra Consenso 2: si Consenso no le gana, no elige mejor que el azar. " : "")
+    + ((d.fantasmas||[]).some(f=>f.nombre==="Volumen") ? "Volumen prueba sus reglas nuevas fuera del total. " : "")
+    + (d.websocket ? `Websocket: <b>${d.websocket.ok ? "funcionando" : d.websocket.conectado ? "suscribiendo" : "caído (sondeo de respaldo)"}</b> · ${d.websocket.suscritas}/${d.websocket.carteras} carteras · ${d.websocket.avisos} avisos${d.websocket.retraso!=null ? ` · detecta en ${num(d.websocket.retraso,1)} s` : ""}.` : "");
   const dias = (d.dias||[]).slice().reverse();
   $("t-dias").innerHTML = dias.length ? `<tr><th class="l">Día</th><th>Equipo</th><th>CONTROL</th></tr>` +
     dias.map(x => `<tr><td class="l">${esc(x[0].slice(5))}</td><td>${signo(x[1],2," $")}</td><td class="muted">${signo(x[2],2," $")}</td></tr>`).join("")
