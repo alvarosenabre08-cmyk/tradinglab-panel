@@ -400,7 +400,7 @@ function pintarCerca(){
     cs.map((c,i)=>{ const k=c.cerca, col = k.p>=80?"var(--up)":k.p>=50?"var(--accent)":"var(--muted)";
       return `<tr class="clic" data-w="${esc(c.n_)}"><td>${i+1}</td><td class="l"><b>${esc(c.n_)}</b></td><td class="l"><span class="tag${c.e==="QUALIFIED"?" on":""}">${esc(EST[c.e]||c.e)}</span></td>
       <td class="l">${esc(c.o)}</td><td>${c.n}</td><td><b>${k.p} %</b><div class="bar"><span style="width:${k.p}%;background:${col}"></span></div></td>
-      <td class="l small">${k.pf==="validacion"?"validación":esc(k.pf)}</td><td class="l small muted" style="white-space:normal">${k.f.map(esc).join(" · ")||"–"}</td></tr>`; }).join("");
+      <td class="l small">${k.pf==="validacion"?"validación":esc(k.pf)}</td><td class="l small muted" style="white-space:normal">${(k.f||[]).map(esc).join(" · ")||"–"}</td></tr>`; }).join("");
 }
 function pintarStats(){
   const fmtIc = ic => ic ? `${signo(ic[0],2,"")} a ${signo(ic[1],2,"")}${ic[0]<0&&ic[1]>0?' <span class="tag">aún no se sabe</span>':' <span class="tag on">fiable</span>'}` : "pocas ops";
