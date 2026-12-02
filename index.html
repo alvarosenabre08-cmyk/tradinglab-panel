@@ -195,7 +195,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
       <section class="card"><h2>Por liquidez al comprar</h2><div class="tablewrap"><table id="t-liq"></table></div></section>
     </div>
   </div>
-  <p class="small muted" id="pie">Dinero ficticio (paper trading). El resumen se actualiza cada minuto; las pestañas de detalle, cada 10 minutos.</p>
+  <p class="small muted" id="pie">Dinero ficticio (paper trading). El resumen se actualiza cada 15 segundos; las pestañas de detalle, cada 2 minutos.</p>
 </main>
 <div id="tip"></div>
 <script>
@@ -353,7 +353,7 @@ const ORDEN_EST = {COPYING:0,QUALIFIED:1,SIGNAL:2,OBSERVATION:3,SUSPENDED:4,REJE
 async function cargarDet(){
   try{ const r = await fetch(`${FIREBASE_URL}/panel/detalle.json`, {cache:"no-store"}); if(!r.ok) throw 0;
        const d = await r.json(); if(d){ det = d; llenarBots(); pintarDet(); } }
-  catch(e){ if(!det) ["t-ops","t-cart","t-stats"].forEach(id => $(id).innerHTML = `<tr><td class="muted">Todavía no hay datos de detalle (el bot los sube cada 10 minutos).</td></tr>`); }
+  catch(e){ if(!det) ["t-ops","t-cart","t-stats"].forEach(id => $(id).innerHTML = `<tr><td class="muted">Todavía no hay datos de detalle (el bot los sube cada 2 minutos).</td></tr>`); }
 }
 function llenarBots(){
   const sel = $("f-bot"), act = sel.value, bots = [...new Set(det.ops.map(o=>o.b))].sort();
@@ -395,7 +395,7 @@ function pintarCerca(){
   $("cerca-copiando").innerHTML = cop.length ? `Ya se copian: ${cop.join(", ")}` : `<span class="muted">Ahora mismo no se copia ninguna cartera.</span>`;
   const cs = det.carteras.filter(c=>c.cerca && c.n>0 || (c.cerca && c.e==="QUALIFIED"))
     .sort((a,b)=>(b.cerca.p-a.cerca.p) || ((a.cerca.v??99)-(b.cerca.v??99)) || (b.n-a.n)).slice(0,15);
-  if(!cs.length){ $("t-cerca").innerHTML = `<tr><td class="muted">Todavía no hay datos (el bot los sube cada 10 minutos).</td></tr>`; return; }
+  if(!cs.length){ $("t-cerca").innerHTML = `<tr><td class="muted">Todavía no hay datos (el bot los sube cada 2 minutos).</td></tr>`; return; }
   $("t-cerca").innerHTML = `<tr><th>#</th><th class="l">Cartera</th><th class="l">Estado</th><th class="l">Origen</th><th>Sombras</th><th style="min-width:130px">Cerca de copiarse</th><th class="l">Perfil</th><th class="l">Le falta</th></tr>` +
     cs.map((c,i)=>{ const k=c.cerca, col = k.p>=80?"var(--up)":k.p>=50?"var(--accent)":"var(--muted)";
       return `<tr class="clic" data-w="${esc(c.n_)}"><td>${i+1}</td><td class="l"><b>${esc(c.n_)}</b></td><td class="l"><span class="tag${c.e==="QUALIFIED"?" on":""}">${esc(EST[c.e]||c.e)}</span></td>
@@ -427,8 +427,8 @@ document.addEventListener("click", e => {
   const tr = e.target.closest("tr.clic"); if(tr){ $("f-q").value = tr.dataset.w; $("f-bot").value = ""; $("f-res").value = ""; $("f-est").value = ""; $("f-cuando").value = "0";
     document.querySelector('#tabs button[data-t="ops"]').click(); }
 });
-cargar(); setInterval(cargar, 60000);
-cargarDet(); setInterval(cargarDet, 300000);
+cargar(); setInterval(cargar, 15000);
+cargarDet(); setInterval(cargarDet, 60000);
 setInterval(() => datos && aviso(Date.now()/1000 - datos.ts > 300 ? `⚠ El bot no actualiza el panel desde ${hace(datos.ts)}. ¿Está el PC encendido y el bot en marcha?` : ""), 30000);
 </script>
 </body>
