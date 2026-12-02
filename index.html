@@ -156,6 +156,12 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
       <div class="small resumen-f" id="ops-res"></div>
       <div class="tablewrap scroll"><table id="t-ops"></table></div>
     </section>
+    <section class="card">
+      <h2>Simulado frente a real (Jupiter)</h2>
+      <div class="small muted resumen-f">En cada compra y venta simulada, el bot pregunta a Jupiter cuánto daría de verdad ese mismo intercambio (sin operar). «Diferencia» positiva = en real habría salido <b>mejor</b> que en la simulación; negativa = peor. En las compras, «Real» es lo que valdrían las monedas recibidas de verdad al precio simulado. Usa el filtro de bot de arriba.</div>
+      <div class="tablewrap"><table id="t-jup-bots"></table></div>
+      <div class="tablewrap scroll" style="margin-top:10px"><table id="t-jup"></table></div>
+    </section>
   </div>
 
   <div id="tab-cart" hidden>
@@ -386,6 +392,19 @@ function pintarOps(){
   $("t-ops").innerHTML = cab([["f","Compra",1],["s","Moneda",1],["b","Bot",1],["w","Cartera(s)",1],["p","Resultado"],["r","$"],["i","Invertido"],["d","Min."],["l","Liquidez"],["x","Motivo",1]], ordOps, "ops") +
     ops.slice(0,500).map(o=>`<tr><td class="l">${esc(o.f.slice(5,16))}</td><td class="l">${dex(o.t,o.s)}${o.a?' <span class="tag on">abierta</span>':""}</td><td class="l">${esc(o.b)}</td>
       <td class="l small">${esc(o.w)}</td><td>${signo(o.p)}</td><td>${o.a?"–":signo(o.r,2,"")}</td><td>${num(o.i)}</td><td>${o.a?"–":num(o.d,0)}</td><td>${num(o.l/1000,0)}k</td><td class="l small muted">${esc(o.x)}</td></tr>`).join("");
+  pintarJup();
+}
+function pintarJup(){
+  const J = det.jup || {filas:[], bots:[]}, bot = $("f-bot").value;
+  const TIPO = {C:"Compra", V:"Venta", P:"Venta ½"};
+  $("t-jup-bots").innerHTML = J.bots.length ? `<tr><th class="l">Bot</th><th>Medidas</th><th>Diferencia media</th><th>Peor</th><th>Peor que simulado</th><th>Sin respuesta</th></tr>` +
+    J.bots.filter(b=>!bot||b.bot===bot).map(b=>`<tr><td class="l"><b>${esc(b.bot)}</b></td><td>${b.n}</td><td>${b.media==null?"–":signo(b.media)}</td><td>${b.peor==null?"–":signo(b.peor)}</td>
+      <td>${b.n?`${b.peores} (${num(b.peores/b.n*100,0)} %)`:"–"}</td><td>${b.fallos||"–"}</td></tr>`).join("")
+    : `<tr><td class="muted">Todavía no hay medidas (se apuntan desde el 2-dic con cada compra o venta).</td></tr>`;
+  const fs = J.filas.filter(r=>!bot||r.b===bot).slice().reverse();
+  $("t-jup").innerHTML = fs.length ? `<tr><th class="l">Hora</th><th class="l">Moneda</th><th class="l">Bot</th><th class="l">Tipo</th><th>Simulado</th><th>Real</th><th>Diferencia</th><th>Impacto</th><th class="l">Ruta</th></tr>` +
+    fs.map(r=>`<tr><td class="l">${esc(r.f.slice(5,16))}</td><td class="l">${dex(r.t,r.s)}</td><td class="l">${esc(r.b)}</td><td class="l">${TIPO[r.a]||"?"}</td>
+      <td>${num(r.sim)} $</td><td>${num(r.real)} $</td><td>${signo(r.d)}</td><td>${r.imp==null?"–":num(r.imp)+" %"}</td><td class="l small muted">${esc(r.ru)}</td></tr>`).join("") : "";
 }
 function pintarCart(){
   const q = $("c-q").value.trim().toLowerCase(), est = $("c-est").value, ori = $("c-ori").value;
