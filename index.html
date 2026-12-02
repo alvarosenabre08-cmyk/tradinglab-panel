@@ -293,7 +293,7 @@ function pintar(){
         return `<div style="margin-top:8px">${esc(p.nombre)}: <b>${num(p.n,0)}</b> · previsión ${num(p.prevision,0)} de ${num(p.tope,0)} ${mal?`<span class="tag off">${esc(p.estado)}</span>`:""}</div>
           <div class="bar"><span style="width:${(mal && p.estado!=="ok" && p.n>=p.tope ? 100 : q).toFixed(1)}%;background:${q>90||mal?css("--down"):css("--accent")}"></span></div>`;
       }).join("")
-    : `<div style="margin-top:12px">Helius: <b>${num(h.consultas,0)}</b> consultas este mes · previsión ${num(h.prevision,0)} de ${num(h.limite,0)}</div>
+    : `<div style="margin-top:12px">RPC (todos los proveedores): <b>${num(h.consultas,0)}</b> consultas este mes · previsión ${num(h.prevision,0)} de ${num(h.limite,0)}</div>
     <div class="bar"><span style="width:${pct.toFixed(1)}%;background:${pct>90?css("--down"):css("--accent")}"></span></div>`}`;
 
   const vs = (d.versiones||[]).concat([[d.version, `${num((d.ts-d.inicio)/86400,1)} días`, d.equipo.roi]]);
