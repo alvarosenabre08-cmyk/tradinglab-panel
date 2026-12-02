@@ -133,7 +133,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
       <div class="tablewrap"><table id="t-car"></table></div>
     </section>
     <section class="card">
-      <h2>SCOUT y Helius</h2>
+      <h2>SCOUT y proveedores</h2>
       <div id="scout"></div>
       <h2 style="margin-top:18px">Versiones</h2>
       <div class="tablewrap"><table id="t-ver"></table></div>
@@ -265,8 +265,9 @@ function pintar(){
   $("eventos").innerHTML = ev.length ? ev.map(x => `<div>${esc(x)}</div>`).join("") : `<div class="muted">Sin avisos desde que arrancó el bot.</div>`;
 
   $("t-ult").innerHTML = `<tr><th class="l">Cuándo</th><th class="l">Moneda</th><th class="l">Bot</th><th>Resultado</th><th>$</th><th>Duración</th><th class="l">Motivo</th></tr>` +
-    (d.ultimas||[]).map(u => `<tr><td class="l">${esc(u.fecha.slice(5,16))}</td><td class="l">${dex(u.token,u.sim)}</td><td class="l">${esc(u.bot)}</td>
-      <td>${signo(u.pct)}</td><td>${signo(u.usd,2,"")}</td><td>${num(u.min,0)} min</td><td class="l small muted">${esc(u.motivo)}</td></tr>`).join("");
+    (d.ultimas||[]).map(u => `<tr${u.parcial?' class="muted"':''}><td class="l">${esc(u.fecha.slice(5,16))}</td><td class="l">${dex(u.token,u.sim)}${u.parcial?' <span class="tag">½ vendida</span>':u.total?' <span class="tag">total</span>':''}</td><td class="l">${esc(u.bot)}</td>
+      <td>${signo(u.pct)}</td><td>${signo(u.usd,2,"")}</td><td>${num(u.min,0)} min</td><td class="l small muted">${esc(u.motivo)}</td></tr>`).join("")
+    + `<tr><td colspan="7" class="l small muted">«½ vendida»: venta de la mitad (resultado de esa mitad). «total»: cierre de una posición que ya había vendido la mitad (resultado de las dos mitades juntas).</td></tr>`;
 
   const c = d.carteras, k = c.conteo || {};
   $("c-resumen").innerHTML = Object.keys(EST).filter(e => k[e]).map(e => `${EST[e]}: <b>${k[e]}</b>`).join(" · ") + ` · ${c.sombras} sombras abiertas`;
@@ -279,8 +280,15 @@ function pintar(){
   $("scout").innerHTML = `<div>Carteras encontradas: <b>${s.encontradas}</b> (${s.anadidas} añadidas en total)</div>
     <div>Candidatas esperando: <b>${s.candidatas}</b> · monedas revisadas: ${s.revisadas}</div>
     <div class="muted small">Última búsqueda: ${s.ultima ? hace(s.ultima) : "todavía no"}</div>
-    <div style="margin-top:12px">Helius: <b>${num(h.consultas,0)}</b> consultas este mes · previsión ${num(h.prevision,0)} de ${num(h.limite,0)}</div>
-    <div class="bar"><span style="width:${pct.toFixed(1)}%;background:${pct>90?css("--down"):css("--accent")}"></span></div>`;
+    ${d.proveedores ? `<div style="margin-top:12px"><b>Proveedores</b> <span class="muted small">(consultas este mes · previsión a fin de mes · tope)</span></div>` +
+      d.proveedores.map(p => {
+        if (p.estado === "websocket") return `<div style="margin-top:8px">${esc(p.nombre)}: <span class="tag on">websocket</span> <span class="muted small">avisos al momento de las carteras de Copia</span></div>`;
+        const q = Math.min(100, p.prevision / p.tope * 100), mal = p.estado !== "ok";
+        return `<div style="margin-top:8px">${esc(p.nombre)}: <b>${num(p.n,0)}</b> · previsión ${num(p.prevision,0)} de ${num(p.tope,0)} ${mal?`<span class="tag off">${esc(p.estado)}</span>`:""}</div>
+          <div class="bar"><span style="width:${(mal && p.estado!=="ok" && p.n>=p.tope ? 100 : q).toFixed(1)}%;background:${q>90||mal?css("--down"):css("--accent")}"></span></div>`;
+      }).join("")
+    : `<div style="margin-top:12px">Helius: <b>${num(h.consultas,0)}</b> consultas este mes · previsión ${num(h.prevision,0)} de ${num(h.limite,0)}</div>
+    <div class="bar"><span style="width:${pct.toFixed(1)}%;background:${pct>90?css("--down"):css("--accent")}"></span></div>`}`;
 
   const vs = (d.versiones||[]).concat([[d.version, `${num((d.ts-d.inicio)/86400,1)} días`, d.equipo.roi]]);
   $("t-ver").innerHTML = `<tr><th>Versión</th><th>Duración</th><th>Resultado</th></tr>` +
