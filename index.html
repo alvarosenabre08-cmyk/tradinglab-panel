@@ -157,8 +157,8 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
       <div class="tablewrap scroll"><table id="t-ops"></table></div>
     </section>
     <section class="card">
-      <h2>Simulado frente a real (Jupiter)</h2>
-      <div class="small muted resumen-f">En cada compra y venta simulada, el bot pregunta a Jupiter cuánto daría de verdad ese mismo intercambio (sin operar). «Diferencia» positiva = en real habría salido <b>mejor</b> que en la simulación; negativa = peor. En las compras, «Real» es lo que valdrían las monedas recibidas de verdad al precio simulado. Usa el filtro de bot de arriba.</div>
+      <h2>DexScreener frente a precio real (Jupiter)</h2>
+      <div class="small muted resumen-f">Desde el 5-dic, cada compra y venta de los bots se hace al <b>precio real de Jupiter</b> del momento (lo que daría de verdad), menos el retraso de enviar la orden y la comisión de red. Esta tabla compara ese precio con el que daba DexScreener (lo que se usaba antes). «Diferencia» positiva = el precio real salió <b>mejor</b> que DexScreener; negativa = peor. Antes del 5-dic, solo se medía (sin usarlo). Usa el filtro de bot de arriba.</div>
       <div class="tablewrap"><table id="t-jup-bots"></table></div>
       <div class="tablewrap scroll" style="margin-top:10px"><table id="t-jup"></table></div>
     </section>
