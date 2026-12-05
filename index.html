@@ -178,7 +178,8 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
         <select id="c-est"><option value="">Todos los estados</option><option value="vig">Vigiladas (sin rechazadas)</option></select>
         <select id="c-ori"><option value="">Todos los orígenes</option><option value="scout">SCOUT</option><option value="gmgn">GMGN</option><option value="manual">Manual</option></select>
       </div>
-      <div class="small muted resumen-f">Pulsa una cartera para ver sus operaciones. «Entrar 0/5/10 min»: lo que se habría ganado de media entrando cuando la detectamos, 5 o 10 minutos después (las sombras ya incluyen costes).</div>
+      <div id="embudo" class="small" style="margin:6px 0 10px"></div>
+      <div class="small muted resumen-f">Pulsa una cartera para ver sus operaciones. En gris, las que tienen menos de 10 sombras (aún pocos datos). «Caída máx.»: lo máximo que han llegado a bajar sus sombras sumadas; «Días +»: días en positivo de los días con sombras; «Peso mejor»: % de lo ganado que viene de su mejor sombra (alto = depende de un pelotazo). «Entrar 0/5/10 min»: lo que se habría ganado de media entrando cuando la detectamos, 5 o 10 minutos después (las sombras ya incluyen costes).</div>
       <div class="tablewrap scroll"><table id="t-cart"></table></div>
     </section>
   </div>
@@ -255,6 +256,8 @@ function pintar(){
   $("b-mercado").innerHTML = (mg && mg.clase ? `Mercado ahora: <b>${esc(mg.clase)}</b>${mg.motivos ? ` (${esc(mg.motivos)})` : ""} · solo se observa, no cambia operaciones. ` : "")
     + (d.control ? "CONTROL compra al azar monedas parecidas cada vez que compra Consenso 2: si Consenso no le gana, no elige mejor que el azar. " : "")
     + ((d.fantasmas||[]).some(f=>f.nombre==="Volumen") ? "Volumen prueba sus reglas nuevas fuera del total. " : "")
+    + ((d.fantasmas||[]).some(f=>f.nombre==="Copia Espera") ? "Copia Espera copia lo mismo que Copia, pero espera 30 s y solo copia si la cartera sigue dentro (prueba, fuera del total). " : "")
+    + "Desde el 5-dic las compras y ventas se hacen al precio real de Jupiter. "
     + (d.websocket ? `Websocket: <b>${d.websocket.ok ? "funcionando" : d.websocket.conectado ? "suscribiendo" : "caído (sondeo de respaldo)"}</b> · ${d.websocket.suscritas}/${d.websocket.carteras} carteras · ${d.websocket.avisos} avisos${d.websocket.retraso!=null ? ` · detecta en ${num(d.websocket.retraso,1)} s` : ""}.` : "");
   const dias = (d.dias||[]).slice().reverse();
   $("t-dias").innerHTML = dias.length ? `<tr><th class="l">Día</th><th>Equipo</th><th>CONTROL</th></tr>` +
@@ -406,16 +409,27 @@ function pintarJup(){
     fs.map(r=>`<tr><td class="l">${esc(r.f.slice(5,16))}</td><td class="l">${dex(r.t,r.s)}</td><td class="l">${esc(r.b)}</td><td class="l">${TIPO[r.a]||"?"}</td>
       <td>${num(r.sim)} $</td><td>${num(r.real)} $</td><td>${signo(r.d)}</td><td>${r.imp==null?"–":num(r.imp)+" %"}</td><td class="l small muted">${esc(r.ru)}</td></tr>`).join("") : "";
 }
+function pintarEmbudo(){
+  const e = det.embudo; if(!e){ $("embudo").innerHTML=""; return; }
+  const paso = (t,v)=>`<span class="tag">${t}: <b>${v??0}</b></span>`;
+  $("embudo").innerHTML = "<b>Embudo de carteras</b> (del SCOUT a copiarse): " + [
+    paso("Encontradas por el SCOUT", e.encontradas), paso("PRE-SCOUT las aprueba", e.prescout_ok), paso("PRE-SCOUT las descarta", e.prescout_fuera),
+    paso("Observación", e.observation), paso("Señal", e.signal), paso("Cualificadas", e.qualified), paso("Copiándose", e.copying),
+    paso("Suspendidas", e.suspended), paso("Rechazadas", e.rejected)].join(" → ") +
+    (e.pequenas?` <span class="muted">· compras en monedas pequeñas (&lt;10.000 $ de liquidez) ignoradas: ${e.pequenas}</span>`:"");
+}
 function pintarCart(){
+  pintarEmbudo();
   const q = $("c-q").value.trim().toLowerCase(), est = $("c-est").value, ori = $("c-ori").value;
   const sel = $("c-est");
   if(sel.options.length < 4) sel.innerHTML += Object.keys(ORDEN_EST).map(e=>`<option value="${e}">${esc(EST[e])}</option>`).join("");
   let cs = det.carteras.filter(c => (!est || (est==="vig" ? c.e!=="REJECTED" : c.e===est)) && (!ori||c.o===ori) && (!q || `${c.n_} ${c.d}`.toLowerCase().includes(q)));
   ordenar(cs, ordCart);
-  $("t-cart").innerHTML = cab([["n_","Cartera",1],["e","Estado",1],["o","Origen",1],["n","Sombras"],["wr","Ganadas"],["med","Mediana"],["media","Media"],["pf","PF"],["dur","Min. gan."],["s0","Entrar 0 min"],["s5","5 min"],["s10","10 min"],["cn","Copias"],["cu","Copia $"],["mot","Último cambio",1]], ordCart, "cart") +
-    cs.map(c=>`<tr class="clic" data-w="${esc(c.n_)}"><td><b>${esc(c.n_)}</b>${c.op2?` <span class="tag">2ª oport.</span>`:""}</td><td class="l"><span class="tag ${c.e==="COPYING"?"on":c.e==="REJECTED"?"off":""}">${esc(EST[c.e]||c.e)}</span></td>
+  $("t-cart").innerHTML = cab([["n_","Cartera",1],["e","Estado",1],["o","Origen",1],["n","Sombras"],["wr","Ganadas"],["med","Mediana"],["media","Media"],["pf","PF"],["dur","Min. gan."],["s0","Entrar 0 min"],["s5","5 min"],["s10","10 min"],["dd","Caída máx."],["dpos","Días +"],["pmej","Peso mejor"],["cn","Copias"],["cu","Copia $"],["mot","Último cambio",1]], ordCart, "cart") +
+    cs.map(c=>`<tr class="clic" data-w="${esc(c.n_)}"${c.n<10?' style="opacity:.55"':''}><td><b>${esc(c.n_)}</b>${c.op2?` <span class="tag">2ª oport.</span>`:""}</td><td class="l"><span class="tag ${c.e==="COPYING"?"on":c.e==="REJECTED"?"off":""}">${esc(EST[c.e]||c.e)}</span></td>
       <td class="l">${esc(c.o)}</td><td>${c.n}</td><td>${c.wr==null?"–":num(c.wr,0)+" %"}</td><td>${c.n?signo(c.med):"–"}</td><td>${c.n?signo(c.media):"–"}</td><td>${c.pf==null?"–":num(c.pf)}</td>
-      <td>${c.n?num(c.dur,0):"–"}</td><td>${signo(c.s0)}</td><td>${signo(c.s5)}</td><td>${signo(c.s10)}</td><td>${c.cn||"–"}</td><td>${c.cn?signo(c.cu,2,""):"–"}</td><td class="l small muted">${esc(c.mot)}</td></tr>`).join("");
+      <td>${c.n?num(c.dur,0):"–"}</td><td>${signo(c.s0)}</td><td>${signo(c.s5)}</td><td>${signo(c.s10)}</td>
+      <td>${c.dd==null?"–":"-"+num(c.dd,1)+" %"}</td><td>${c.dtot?`${c.dpos}/${c.dtot}`:"–"}</td><td>${c.pmej==null?"–":num(c.pmej,0)+" %"}</td><td>${c.cn||"–"}</td><td>${c.cn?signo(c.cu,2,""):"–"}</td><td class="l small muted">${esc(c.mot)}</td></tr>`).join("");
 }
 function pintarCerca(){
   const cop = det.carteras.filter(c=>c.e==="COPYING").map(c=>`<b>${esc(c.n_)}</b>`);
