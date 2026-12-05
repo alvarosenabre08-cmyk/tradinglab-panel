@@ -245,12 +245,12 @@ function pintar(){
   $("k-hoy").innerHTML = signo(hoy, 2, " $");
   $("k-dias").textContent = `${num((d.ts-d.inicio)/86400,1)} días`;
 
-  $("t-bots").innerHTML = `<tr><th>Bot</th><th>Valor</th><th>Resultado</th><th>Ganadas</th><th>Abiertas</th><th>Hoy</th><th>Caída máx.</th><th class="l">Estado</th></tr>` +
+  $("t-bots").innerHTML = `<tr><th>Bot</th><th>Valor</th><th>Resultado</th><th>Ganadas</th><th>Abiertas</th><th>Hoy</th><th>Caída máx.</th><th title="Resultado de las operaciones cerradas desde el 5-dic 19:47 (precio real de Jupiter)">Desde v7.1</th><th class="l">Estado</th></tr>` +
     d.bots.map(b => `<tr><td><b>${esc(b.nombre)}</b></td><td>${num(b.valor)} $</td><td>${signo(b.roi)}</td>
       <td>${b.cerradas ? `${b.ganadas}/${b.cerradas}` : "–"}</td><td>${b.abiertas}</td><td>${signo(b.hoy,2," $")}</td>
-      <td>${num(b.dd,0)} %</td><td class="l"><span class="tag ${b.estado==="activo"?"on":"off"}">${esc(b.estado)}</span></td></tr>`).join("") +
+      <td>${num(b.dd,0)} %</td><td>${v71(d,b.nombre)}</td><td class="l"><span class="tag ${b.estado==="activo"?"on":"off"}">${esc(b.estado)}</span></td></tr>`).join("") +
     (d.fantasmas || (d.control ? [d.control] : [])).map(f => `<tr class="muted"><td><i>${esc(f.nombre)}</i></td><td>${num(f.valor)} $</td><td>${signo(f.roi)}</td>
-      <td>${f.cerradas ? `${f.ganadas}/${f.cerradas}` : "–"}</td><td>${f.abiertas}</td><td>${f.hoy!=null ? signo(f.hoy,2," $") : "–"}</td><td>–</td>
+      <td>${f.cerradas ? `${f.ganadas}/${f.cerradas}` : "–"}</td><td>${f.abiertas}</td><td>${f.hoy!=null ? signo(f.hoy,2," $") : "–"}</td><td>–</td><td>${v71(d,f.nombre)}</td>
       <td class="l"><span class="tag">${f.nombre==="CONTROL" ? "azar" : "prueba"} · fuera del total</span></td></tr>`).join("");
   const mg = d.mercado;
   $("b-mercado").innerHTML = (mg && mg.clase ? `Mercado ahora: <b>${esc(mg.clase)}</b>${mg.motivos ? ` (${esc(mg.motivos)})` : ""} · solo se observa, no cambia operaciones. ` : "")
@@ -409,6 +409,7 @@ function pintarJup(){
     fs.map(r=>`<tr><td class="l">${esc(r.f.slice(5,16))}</td><td class="l">${dex(r.t,r.s)}</td><td class="l">${esc(r.b)}</td><td class="l">${TIPO[r.a]||"?"}</td>
       <td>${num(r.sim)} $</td><td>${num(r.real)} $</td><td>${signo(r.d)}</td><td>${r.imp==null?"–":num(r.imp)+" %"}</td><td class="l small muted">${esc(r.ru)}</td></tr>`).join("") : "";
 }
+function v71(d,n){ const x=(d.v71||{})[n]; return x&&x.n ? `${signo(x.res,2," $")} <span class="small muted">(${x.n} ops)</span>` : "–"; }
 function pintarEmbudo(){
   const e = det.embudo; if(!e){ $("embudo").innerHTML=""; return; }
   const paso = (t,v)=>`<span class="tag">${t}: <b>${v??0}</b></span>`;
