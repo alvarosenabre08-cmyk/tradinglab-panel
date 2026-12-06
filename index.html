@@ -81,7 +81,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
   <div id="aviso"></div>
   <nav class="tabs" id="tabs">
     <button data-t="resumen" class="act">Resumen</button><button data-t="ops">Operaciones</button>
-    <button data-t="cart">Carteras</button><button data-t="stats">Estadísticas</button>
+    <button data-t="cart">Carteras</button><button data-t="stats">Estadísticas</button><button data-t="lab">Laboratorio</button>
   </nav>
   <div id="tab-resumen">
 
@@ -202,6 +202,32 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
       <section class="card"><h2>Por liquidez al comprar</h2><div class="tablewrap"><table id="t-liq"></table></div></section>
     </div>
   </div>
+  <div id="tab-lab" hidden>
+    <section class="card">
+      <h2>Seguimiento con reglas fijadas el 7-dic</h2>
+      <div class="small muted" style="margin-bottom:8px">Solo operaciones nuevas desde el 7-dic, sin retocar nada. Para pasar tienen que cumplir las 4: 60+ operaciones en 40+ monedas · sin costes, ganar al azar por +3 puntos o más (y seguro, intervalo 95 % por encima de 0) · seguir ganando al azar sin sus 3 mejores · media sin costes positiva.</div>
+      <div class="tablewrap"><table id="t-seg"></table></div>
+    </section>
+    <section class="card">
+      <h2>Estrategias probadas</h2>
+      <div class="small muted" id="lab-info" style="margin-bottom:8px"></div>
+      <div class="tablewrap"><table id="t-lab"></table></div>
+      <div class="small muted" style="margin-top:10px;line-height:1.6">
+        <b>Validación</b>: resultado con costes en la segunda mitad de los días (la que no se usó para elegir). ·
+        <b>Ventaja sin costes</b>: puntos por encima (+) o por debajo (−) de comprar una moneda al azar del mismo momento, en la 1ª / 2ª mitad. Si es de +1 o más en las dos, la entrada elige algo mejor que el azar, aunque los costes (~5 % ida y vuelta) se la coman. ·
+        <b>CANDIDATA</b>: gana con costes en las dos mitades y pasa todos los filtros; entonces la opera en vivo el fantasma Laboratorio.
+      </div>
+    </section>
+    <div class="grid two">
+      <section class="card"><h2>Zona de peligro</h2>
+        <div class="small muted" style="margin-bottom:8px">Monedas de menos de 1 h que suben más de +10 % en 1 h: % que acaban en rug en las 6 h siguientes. Es el filtro de Copia Segura.</div>
+        <div class="tablewrap"><table id="t-peligro"></table></div></section>
+      <section class="card"><h2>¿Las carteras eligen mejor?</h2>
+        <div class="small muted" style="margin-bottom:8px">Monedas que compran las carteras vigiladas frente a monedas parecidas del mismo momento, a 6 h, sin costes. Positivo en las dos mitades = las carteras saben algo.</div>
+        <div class="tablewrap"><table id="t-labcar"></table></div></section>
+    </div>
+  </div>
+
   <p class="small muted" id="pie">Dinero ficticio (paper trading). El resumen se actualiza cada 15 segundos; las pestañas de detalle, cada 2 minutos.</p>
 </main>
 <div id="tip"></div>
@@ -257,6 +283,8 @@ function pintar(){
     + (d.control ? "CONTROL compra al azar monedas parecidas cada vez que compra Consenso 2: si Consenso no le gana, no elige mejor que el azar. " : "")
     + ((d.fantasmas||[]).some(f=>f.nombre==="Volumen") ? "Volumen prueba sus reglas nuevas fuera del total. " : "")
     + ((d.fantasmas||[]).some(f=>f.nombre==="Copia Espera") ? "Copia Espera copia lo mismo que Copia, pero espera 30 s y solo copia si la cartera sigue dentro (prueba, fuera del total). " : "")
+    + ((d.fantasmas||[]).some(f=>f.nombre==="Copia Segura") ? "Copia Segura copia lo mismo que Copia, pero no compra monedas de menos de 1 h ni que suben más de +10 % en 1 h (zona de peligro del laboratorio; prueba, fuera del total). " : "")
+    + ((d.fantasmas||[]).some(f=>f.nombre==="Laboratorio") ? "Laboratorio opera solo las estrategias CANDIDATAS del laboratorio (ahora ninguna). " : "")
     + "Desde el 5-dic las compras y ventas se hacen al precio real de Jupiter. "
     + (d.websocket ? `Websocket: <b>${d.websocket.ok ? "funcionando" : d.websocket.conectado ? "suscribiendo" : "caído (sondeo de respaldo)"}</b> · ${d.websocket.suscritas}/${d.websocket.carteras} carteras · ${d.websocket.avisos} avisos${d.websocket.retraso!=null ? ` · detecta en ${num(d.websocket.retraso,1)} s` : ""}.` : "");
   const dias = (d.dias||[]).slice().reverse();
@@ -280,10 +308,11 @@ function pintar(){
 
   const c = d.carteras, k = c.conteo || {};
   $("c-resumen").innerHTML = Object.keys(EST).filter(e => k[e]).map(e => `${EST[e]}: <b>${k[e]}</b>`).join(" · ") + ` · ${c.sombras} sombras abiertas`;
-  $("t-car").innerHTML = `<tr><th>Cartera</th><th class="l">Estado</th><th>Sombras</th><th>Media</th><th>Ganadoras</th></tr>` +
+  $("t-car").innerHTML = `<tr><th>Cartera</th><th class="l">Estado</th><th>Sombras</th><th>Media</th><th title="Media de sus sombras quitando sus 3 mejores: si es negativa, su media depende de 2-3 pelotazos">Sin 3 mejores</th><th title="Duracion mediana de sus sombras ganadoras">Duración ganadoras</th></tr>` +
     (c.lista||[]).slice().sort((a,b)=>(b.n>0)-(a.n>0)).slice(0,25).map(x => `<tr><td>${esc(x.nombre)}${x.origen==="scout"?' <span class="tag">SCOUT</span>':""}</td>
       <td class="l">${esc(EST[x.estado]||x.estado)}</td><td>${x.n}${x.abiertas?` <span class="muted">(+${x.abiertas})</span>`:""}</td>
-      <td>${x.n?signo(x.media):"–"}</td><td>${x.n?`${num(x.dur,0)} min`:"–"}</td></tr>`).join("");
+      <td>${x.n?signo(x.media):"–"}</td><td>${x.sin3!=null?signo(x.sin3):"–"}</td><td>${x.n?`${num(x.dur,0)} min`:"–"}</td></tr>`).join("")
+    + `<tr><td colspan="6" class="l small muted" style="white-space:normal">«Sin 3 mejores»: media quitando sus 3 mejores sombras (si es negativa, la media depende de pocos pelotazos). Para entrar en Copia tiene que ser positiva.</td></tr>`;
 
   const s = d.scout, h = d.helius, pct = Math.min(100, h.prevision / h.limite * 100);
   $("scout").innerHTML = `<div>Carteras encontradas: <b>${s.encontradas}</b> (${s.anadidas} añadidas en total)</div>
@@ -304,6 +333,37 @@ function pintar(){
     vs.map(v => `<tr><td>${v[0]===d.version?"<b>":""}${esc(v[0])}${v[0]===d.version?" (ahora)</b>":""}</td><td>${esc(v[1])}</td><td>${signo(v[2])}</td></tr>`).join("");
 
   grafica();
+  if(tabAct==="lab") pintarLab();
+}
+
+function pintarLab(){
+  const L = datos && datos.lab;
+  if(!L){ $("lab-info").textContent = "Todavía no hay informe del laboratorio (se genera cada noche a las 04:30)."; return; }
+  $("lab-info").innerHTML = `Último informe: <b>${esc(L.fecha)}</b> · ${L.dias} días de fotos · ${num(L.monedas,0)} monedas. Se repite cada noche a las 04:30.`;
+  const si = b => b ? '<span class="up">sí</span>' : '<span class="muted">no</span>';
+  $("t-seg").innerHTML = (L.seguimiento||[]).length ? `<tr><th class="l">Estrategia</th><th>Ops / monedas</th><th>Ventaja sin costes</th><th>Sin 3 mejores</th><th>Media sin costes</th><th class="l">Estado</th></tr>` +
+    L.seguimiento.map(s => { const c = s.criterios||{};
+      return `<tr><td class="l"><b>${esc(s.nombre)}</b> <span class="muted small">desde ${esc(s.desde)}</span></td>
+        <td>${s.ops} / ${s.monedas} ${si(c.muestra)}</td>
+        <td>${s.ventaja!=null?signo(s.ventaja,1," pts"):"–"}${s.ic95?` <span class="muted small">(${num(s.ic95[0],1)} a ${num(s.ic95[1],1)})</span>`:""} ${si(c.ventaja)}</td>
+        <td>${s.ventaja_sin_top3!=null?signo(s.ventaja_sin_top3,1," pts"):"–"} ${si(c.sin_top3)}</td>
+        <td>${s.media_sin_costes!=null?signo(s.media_sin_costes):"–"} ${si(c.media)}</td>
+        <td class="l"><span class="tag ${s.estado.startsWith("CUMPLE")?"on":s.estado==="NO CUMPLE"?"off":""}">${esc(s.estado)}</span></td></tr>`; }).join("")
+    : `<tr><td class="muted">Sin estrategias en seguimiento.</td></tr>`;
+  const tagV = v => `<span class="tag ${v==="CANDIDATA"?"on":v==="DESCARTADA"?"off":""}">${esc(v)}</span>`;
+  $("t-lab").innerHTML = `<tr><th class="l">Estrategia</th><th class="l">De</th><th class="l">Veredicto</th><th>Validación</th><th>Ventaja sin costes (1ª / 2ª)</th></tr>` +
+    (L.estrategias||[]).map(e => `<tr${e.veredicto==="DESCARTADA"?' class="muted"':""}><td class="l">${esc(e.nombre)}${e.ve>=1&&e.vv>=1?' <span class="tag on">elige mejor que el azar</span>':""}</td>
+      <td class="l">${esc(e.origen)}</td><td class="l">${tagV(e.veredicto)}</td>
+      <td>${e.n?`${e.n} ops · ${signo(e.usd,2," $")}`:"–"}</td>
+      <td>${e.ve!=null?signo(e.ve,1,""):"–"} / ${e.vv!=null?signo(e.vv,1,""):"–"}</td></tr>`).join("");
+  $("t-peligro").innerHTML = `<tr><th class="l">Liquidez</th><th>Monedas-día</th><th>Rug 1ª mitad</th><th>Rug 2ª mitad</th></tr>` +
+    (L.peligro||[]).map(p => `<tr${p.n<30?' class="muted"':""}><td class="l">${esc(p.liq)}</td><td>${p.n}</td><td>${p.re!=null?num(p.re,0)+" %":"–"}</td><td>${p.rv!=null?num(p.rv,0)+" %":"–"}</td></tr>`).join("")
+    + `<tr><td colspan="4" class="l small muted" style="white-space:normal">En gris: muy pocas monedas para fiarse.</td></tr>`;
+  const ca = L.carteras || {};
+  $("t-labcar").innerHTML = `<tr><th class="l">Mitad</th><th>Compras</th><th>Dif.</th><th>IC 95 %</th><th>Sin top 3</th></tr>` +
+    ["entrenamiento","validacion"].filter(k=>ca[k]).map(k => `<tr><td class="l">${k==="entrenamiento"?"1ª mitad":"2ª mitad"}</td><td>${ca[k].n}</td>
+      <td>${signo(ca[k].dif,1," pts")}</td><td class="muted">${num(ca[k].ic[0],1)} a ${num(ca[k].ic[1],1)}</td><td>${ca[k].sin3!=null?signo(ca[k].sin3,1," pts"):"–"}</td></tr>`).join("")
+    + `<tr><td colspan="5" class="l small muted" style="white-space:normal">Si el intervalo incluye el 0, no hay pruebas de que las carteras elijan mejor que el azar.</td></tr>`;
 }
 
 function grafica(){
@@ -459,8 +519,8 @@ function pintarStats(){
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; tabAct = b.dataset.t;
   [...$("tabs").children].forEach(x=>x.classList.toggle("act", x===b));
-  ["resumen","ops","cart","stats"].forEach(t => $("tab-"+t).hidden = t!==tabAct);
-  if(tabAct!=="resumen"){ det ? pintarDet() : cargarDet(); } else if(datos) grafica(); });
+  ["resumen","ops","cart","stats","lab"].forEach(t => $("tab-"+t).hidden = t!==tabAct);
+  if(tabAct==="lab"){ if(datos) pintarLab(); } else if(tabAct!=="resumen"){ det ? pintarDet() : cargarDet(); } else if(datos) grafica(); });
 ["f-q","f-bot","f-res","f-est","f-cuando"].forEach(id => $(id).addEventListener("input", pintarOps));
 ["c-q","c-est","c-ori"].forEach(id => $(id).addEventListener("input", pintarCart));
 document.addEventListener("click", e => {
