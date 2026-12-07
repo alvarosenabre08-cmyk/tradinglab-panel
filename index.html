@@ -205,7 +205,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:color-mix(in srgb,var(--acce
   <div id="tab-lab" hidden>
     <section class="card">
       <h2>Seguimiento con reglas fijadas el 7-dic</h2>
-      <div class="small muted" style="margin-bottom:8px">Solo operaciones nuevas desde el 7-dic, sin retocar nada. Para pasar tienen que cumplir las 4: 60+ operaciones en 40+ monedas · sin costes, ganar al azar por +3 puntos o más (y seguro, intervalo 95 % por encima de 0) · seguir ganando al azar sin sus 3 mejores · media sin costes positiva. *«Con coste real»: solo informativo, resta el coste real medido con Jupiter el 7-dic (~2,1 % ida y vuelta, sin comisión de red); no cuenta para las reglas.</div>
+      <div class="small muted" style="margin-bottom:8px">Solo operaciones nuevas desde el 7-dic, sin retocar nada. Para pasar tienen que cumplir todo: 60+ operaciones en 40+ monedas · sin costes, ganar al azar por +3 puntos o más (y seguro, intervalo 95 % por encima de 0) · seguir ganando al azar sin sus 3 mejores · media sin costes positiva · seguir ganando al azar sin su mejor moneda y sin su mejor día. Solo se descartan si salen claramente malas; si no se sabe todavía, se sigue midiendo. Antes de dinero real, además: aguantar costes del 8 % y una segunda ronda con datos posteriores. *«Con coste real»: solo informativo, resta el coste real medido con Jupiter el 7-dic (~2,1 % ida y vuelta, sin comisión de red); no cuenta para las reglas.</div>
       <div class="tablewrap"><table id="t-seg"></table></div>
     </section>
     <section class="card">
@@ -341,15 +341,16 @@ function pintarLab(){
   if(!L){ $("lab-info").textContent = "Todavía no hay informe del laboratorio (se genera cada noche a las 04:30)."; return; }
   $("lab-info").innerHTML = `Último informe: <b>${esc(L.fecha)}</b> · ${L.dias} días de fotos · ${num(L.monedas,0)} monedas. Se repite cada noche a las 04:30.`;
   const si = b => b ? '<span class="up">sí</span>' : '<span class="muted">no</span>';
-  $("t-seg").innerHTML = (L.seguimiento||[]).length ? `<tr><th class="l">Estrategia</th><th>Ops / monedas</th><th>Ventaja sin costes</th><th>Sin 3 mejores</th><th>Media sin costes</th><th title="Solo informativo: media restando el coste real medido con Jupiter el 7-dic (~2,1 % ida y vuelta, sin red). No cuenta para las reglas.">Con coste real*</th><th class="l">Estado</th></tr>` +
+  $("t-seg").innerHTML = (L.seguimiento||[]).length ? `<tr><th class="l">Estrategia</th><th>Ops / monedas</th><th>Ventaja sin costes</th><th>Sin 3 mejores</th><th>Media sin costes</th><th title="Ventaja frente al azar quitando la moneda y el dia que mas aportan: que no dependa de una sola">Sin mejor moneda / día</th><th title="Solo informativo: media restando el coste real medido con Jupiter el 7-dic (~2,1 % ida y vuelta, sin red). No cuenta para las reglas.">Con coste real*</th><th class="l">Estado</th></tr>` +
     L.seguimiento.map(s => { const c = s.criterios||{};
       return `<tr><td class="l"><b>${esc(s.nombre)}</b> <span class="muted small">desde ${esc(s.desde)}</span></td>
         <td>${s.ops} / ${s.monedas} ${si(c.muestra)}</td>
         <td>${s.ventaja!=null?signo(s.ventaja,1," pts"):"–"}${s.ic95?` <span class="muted small">(${num(s.ic95[0],1)} a ${num(s.ic95[1],1)})</span>`:""} ${si(c.ventaja)}</td>
         <td>${s.ventaja_sin_top3!=null?signo(s.ventaja_sin_top3,1," pts"):"–"} ${si(c.sin_top3)}</td>
         <td>${s.media_sin_costes!=null?signo(s.media_sin_costes):"–"} ${si(c.media)}</td>
+        <td>${s.ventaja_sin_mejor_moneda!=null?signo(s.ventaja_sin_mejor_moneda,1,""):"–"} / ${s.ventaja_sin_mejor_dia!=null?signo(s.ventaja_sin_mejor_dia,1,""):"–"} ${si(c.reparto)}</td>
         <td>${s.media_coste_real!=null?signo(s.media_coste_real):"–"}</td>
-        <td class="l"><span class="tag ${s.estado.startsWith("CUMPLE")?"on":s.estado==="NO CUMPLE"?"off":""}">${esc(s.estado)}</span></td></tr>`; }).join("")
+        <td class="l"><span class="tag ${s.estado.startsWith("CUMPLE")?"on":s.estado.startsWith("DESCARTAR")?"off":""}">${esc(s.estado)}</span></td></tr>`; }).join("")
     : `<tr><td class="muted">Sin estrategias en seguimiento.</td></tr>`;
   const tagV = v => `<span class="tag ${v==="CANDIDATA"?"on":v==="DESCARTADA"?"off":""}">${esc(v)}</span>`;
   $("t-lab").innerHTML = `<tr><th class="l">Estrategia</th><th class="l">De</th><th class="l">Veredicto</th><th>Validación</th><th>Ventaja sin costes (1ª / 2ª)</th></tr>` +
